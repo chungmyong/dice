@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내 마음대로 주사위</title>
+    <!-- Inter 폰트 및 Tailwind CSS CDN 추가 -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 커스텀 CSS를 위한 스타일 */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* 주사위 굴리는 애니메이션 */
+        .dice-roll {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+        }
+
+        @keyframes shake {
+            10%, 90% {
+                transform: translate3d(-1px, 0, 0);
+            }
+            20%, 80% {
+                transform: translate3d(2px, 0, 0);
+            }
+            30%, 50%, 70% {
+                transform: translate3d(-4px, 0, 0);
+            }
+            40%, 60% {
+                transform: translate3d(4px, 0, 0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <!-- 메인 컨테이너 -->
+    <div class="bg-gray-800 p-16 rounded-xl shadow-2xl w-full max-w-2xl text-center">
+        <!-- 제목 -->
+        <h1 class="text-5xl font-bold mb-10 text-yellow-400">내 마음대로 주사위</h1>
+
+        <!-- 주사위 개수 및 눈금 내용 입력창 -->
+        <div class="mb-10 flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-8">
+            <!-- 주사위 개수 입력 -->
+            <div class="w-full sm:w-1/2">
+                <label for="dice-count-input" class="block text-gray-300 text-lg mb-2">주사위 개수 (1~5)</label>
+                <input type="number" id="dice-count-input" value="1" min="1" max="5" class="w-full p-4 rounded-lg bg-gray-700 text-white text-center text-lg border-2 border-gray-600 focus:outline-none focus:border-yellow-500 transition-colors">
+            </div>
+            <!-- 주사위 눈금 내용 입력 -->
+            <div class="w-full sm:w-1/2">
+                <label for="dice-content-input" class="block text-gray-300 text-lg mb-2">주사위 눈금 내용 (쉼표로 구분)</label>
+                <input type="text" id="dice-content-input" value="1, 2, 3, 4, 5, 6" class="w-full p-4 rounded-lg bg-gray-700 text-white text-center text-lg border-2 border-gray-600 focus:outline-none focus:border-yellow-500 transition-colors">
+            </div>
+        </div>
+
+        <!-- 주사위 결과 표시 영역 -->
+        <div id="dice-display" class="flex flex-wrap justify-center items-center gap-4 mb-12">
+            <!-- 롤링 전 기본 메시지 -->
+            <div class="w-24 h-24 sm:w-32 sm:h-32 bg-gray-700 flex items-center justify-center rounded-lg shadow-inner text-5xl sm:text-6xl md:text-7xl">🎲</div>
+        </div>
+
+        <!-- 주사위 던지기 버튼 -->
+        <button id="roll-button" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-5 px-10 rounded-lg transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg text-xl">
+            주사위 던지기
+        </button>
+    </div>
+
+    <script>
+        // JavaScript 로직
+        const rollButton = document.getElementById('roll-button');
+        const diceDisplay = document.getElementById('dice-display');
+        const diceCountInput = document.getElementById('dice-count-input');
+        const diceContentInput = document.getElementById('dice-content-input');
+
+        // 주사위를 던지는 함수
+        function rollDice() {
+            let numberOfDice = parseInt(diceCountInput.value, 10);
+            
+            // 주사위 개수 입력값 유효성 검사 (1~5)
+            if (isNaN(numberOfDice) || numberOfDice < 1 || numberOfDice > 5) {
+                numberOfDice = 1;
+                diceCountInput.value = 1;
+            }
+
+            // 쉼표로 구분된 문자열을 배열로 변환하고 공백 제거
+            const diceFaces = diceContentInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+            
+            // 입력된 눈금 내용이 없으면 기본값으로 설정
+            if (diceFaces.length === 0) {
+                diceFaces.push('1', '2', '3', '4', '5', '6');
+                diceContentInput.value = '1, 2, 3, 4, 5, 6';
+            }
+
+            // 주사위 표시 영역을 비웁니다.
+            diceDisplay.innerHTML = '';
+            
+            // 선택된 주사위 개수만큼 네모 칸을 생성하여 추가합니다.
+            for (let i = 0; i < numberOfDice; i++) {
+                const diceBox = document.createElement('div');
+                // 결과물이 칸 안에 들어가도록 overflow-hidden, p-2, 그리고 글자 크기를 조절하는 min-w-0를 추가합니다.
+                diceBox.classList.add('w-24', 'h-24', 'sm:w-32', 'sm:h-32', 'bg-gray-700', 'flex', 'items-center', 'justify-center', 'rounded-lg', 'shadow-inner', 'text-5xl', 'sm:text-6xl', 'md:text-7xl', 'font-bold', 'dice-roll', 'overflow-hidden', 'p-2');
+                diceBox.textContent = '🎲'; // 굴리기 전 기본 아이콘
+                
+                // 결과 텍스트가 칸 안에 들어갈 수 있도록 글자 크기를 조절하는 로직
+                // (이 로직은 텍스트가 넘칠 경우 자동으로 폰트 크기를 줄입니다.)
+                const textContent = diceFaces[Math.floor(Math.random() * diceFaces.length)];
+                diceBox.style.fontSize = "auto"; // 이 값을 동적으로 조절할 수 있습니다.
+                diceBox.style.whiteSpace = "normal";
+                diceBox.style.overflowWrap = "break-word";
+
+                diceDisplay.appendChild(diceBox);
+
+                // 0.5초 후에 애니메이션 클래스 제거 및 결과 표시
+                setTimeout(() => {
+                    const randomIndex = Math.floor(Math.random() * diceFaces.length);
+                    diceBox.textContent = diceFaces[randomIndex];
+                    diceBox.classList.remove('dice-roll');
+
+                    // 텍스트가 칸을 넘지 않도록 크기 조절
+                    if (diceBox.scrollWidth > diceBox.clientWidth || diceBox.scrollHeight > diceBox.clientHeight) {
+                        diceBox.style.fontSize = "1.5rem"; // 글자가 넘치면 폰트 크기를 작게 만듭니다.
+                    }
+                }, 500);
+            }
+        }
+
+        // 주사위 던지기 버튼 클릭 이벤트 리스너 추가
+        rollButton.addEventListener('click', rollDice);
+    </script>
+</body>
+</html>
